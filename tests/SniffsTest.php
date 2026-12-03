@@ -23,7 +23,6 @@ final class SniffsTest extends TestCase {
 			'DisallowElse'          => [ 'LLCU.ControlStructures.DisallowElse' ],
 			'DisallowNestedTernary' => [ 'LLCU.Operators.DisallowNestedTernary' ],
 			'MaxParameters'         => [ 'LLCU.Functions.MaxParameters' ],
-			'HookCallback'          => [ 'LLCU.WP.HookCallback' ],
 			'OptionAutoload'        => [ 'LLCU.WP.OptionAutoload' ],
 			'PhpcsIgnoreReason'     => [ 'LLCU.Commenting.PhpcsIgnoreReason' ],
 		];
@@ -34,21 +33,6 @@ final class SniffsTest extends TestCase {
 		$fixture = self::FIXTURES . self::fixture_name( $sniff ) . '.inc';
 
 		$this->assertSame( self::marked_lines( $fixture ), self::reported_lines( $sniff, $fixture ) );
-	}
-
-	public function test_the_hook_callback_fixer_rewrites_plain_callables(): void {
-		$base = tempnam( sys_get_temp_dir(), 'llcu' );
-		$copy = $base . '.inc';
-
-		copy( self::FIXTURES . 'HookCallback.inc', $copy );
-		self::run_command( 'phpcbf', [ '-q', '--standard=LLCU', '--sniffs=LLCU.WP.HookCallback', $copy ] );
-
-		try {
-			$this->assertFileEquals( self::FIXTURES . 'HookCallback.inc.fixed', $copy );
-		} finally {
-			unlink( $base );
-			unlink( $copy );
-		}
 	}
 
 	public function test_the_full_standard_accepts_a_plugin_written_in_house_style(): void {

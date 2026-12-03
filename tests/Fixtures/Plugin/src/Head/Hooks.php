@@ -34,9 +34,9 @@ final class Hooks {
 	 * @return void
 	 */
 	public function hooks(): void {
-		add_filter( 'llcu_example_head_tags', $this->organizer->organize( ... ) );
-		add_action( 'wp_head', $this->print_label( ... ), 1 );
-		add_action( 'llcu_example_reset', $this->reset( ... ) );
+		add_filter( 'llcu_example_head_tags', [ $this->organizer, 'organize' ] );
+		add_action( 'wp_head', [ $this, 'print_label' ], 1 );
+		add_action( 'llcu_example_reset', [ $this, 'reset' ] );
 	}
 
 	/**

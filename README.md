@@ -4,7 +4,9 @@
 [![PHP version](https://img.shields.io/packagist/dependency-v/llcu/wordpress-coding-standards/php)](https://packagist.org/packages/llcu/wordpress-coding-standards)
 [![License](https://img.shields.io/packagist/l/llcu/wordpress-coding-standards)](https://packagist.org/packages/llcu/wordpress-coding-standards)
 
-A [PHP_CodeSniffer](https://github.com/PHPCSStandards/PHP_CodeSniffer) standard for modern WordPress plugins and themes. It starts from the [WordPress Coding Standards](https://github.com/WordPress/WordPress-Coding-Standards) (WPCS) and adds rules for PHP 8.4 code: PSR-4 file names, short arrays, guard clauses, native types, `final` classes and first-class hook callbacks.
+A [PHP_CodeSniffer](https://github.com/PHPCSStandards/PHP_CodeSniffer) standard for modern WordPress plugins and themes. It starts from the [WordPress Coding Standards](https://github.com/WordPress/WordPress-Coding-Standards) (WPCS) and adds rules for PHP 8.4 code: PSR-4 file names, short arrays, guard clauses, native types and `final` classes.
+
+This is how we write PHP at [LLC University](https://www.llcuniversity.com). Every one of our WordPress plugins and themes runs this standard, so all our code follows the same rules and reads the same way.
 
 One Composer package brings PHPCS, WPCS, [PHPCompatibilityWP](https://github.com/PHPCompatibility/PHPCompatibilityWP) and the [Slevomat Coding Standard](https://github.com/slevomat/coding-standard). Your project keeps only its own settings.
 
@@ -65,7 +67,7 @@ composer lint:fix   # fix what can be fixed automatically
 ```
 
 > [!TIP]
-> On an existing codebase, run `composer lint:fix` first. It fixes indentation, arrays, `final`, early exits and hook callbacks. Then fix what `composer lint` still reports.
+> On an existing codebase, run `composer lint:fix` first. It fixes indentation, arrays, `final` and early exits. Then fix what `composer lint` still reports.
 
 ## What the standard adds to WPCS
 
@@ -87,7 +89,6 @@ composer lint:fix   # fix what can be fixed automatically
 | No unused imports; imports in order | `SlevomatCodingStandard.Namespaces.UnusedUses`, `AlphabeticallySortedUses` |
 | No `exec()`, `shell_exec()`, `proc_open()` and similar | `Generic.PHP.ForbiddenFunctions` |
 | `phpcs:ignore Exact.Sniff -- Reason.` | `LLCU.Commenting.PhpcsIgnoreReason` |
-| Hook callbacks as first-class callables | `LLCU.WP.HookCallback` |
 | Explicit autoload in `add_option()` and `update_option()` | `LLCU.WP.OptionAutoload` |
 | PHP and WordPress compatibility | `PHPCompatibilityWP` |
 
@@ -144,23 +145,6 @@ Every `phpcs:ignore` and `phpcs:disable` must name its sniffs and give a reason 
 
 PHPCS silences a line that holds only an annotation, so the error shows on the next line of code. A bare annotation, with no sniff codes, also silences that line, so its error shows on line 1. Each message names the line of the annotation.
 
-### `LLCU.WP.HookCallback`
-
-`add_action()` and `add_filter()` must take a first-class callable or a closure, not a string or an array. `phpcbf` rewrites the common forms for you:
-
-```php
-// Before.
-add_action( 'init', [ $this, 'register' ] );
-
-// After.
-add_action( 'init', $this->register( ... ) );
-```
-
-It rewrites `'function_name'`, `[ $this, 'method' ]`, `[ $object, 'method' ]`, `[ self::class, 'method' ]`, `[ static::class, 'method' ]` and `[ __CLASS__, 'method' ]`.
-
-> [!NOTE]
-> Each first-class callable creates a new closure. Another plugin cannot remove your callback with `remove_action()`.
-
 ### `LLCU.WP.OptionAutoload`
 
 `add_option()` and `update_option()` must pass the autoload flag, so each option makes an explicit choice.
@@ -183,10 +167,10 @@ The package follows [Semantic Versioning](https://semver.org). A new or stricter
 
 ```bash
 composer install
-composer test    # PHPUnit: each sniff against its fixture, the fixer, and a full plugin in house style
+composer test    # PHPUnit: each sniff against its fixture and a full plugin in house style
 composer lint    # the package lints its own sniffs with the LLCU standard
 ```
 
 - A sniff lives in `LLCU/Sniffs/<Category>/<Name>Sniff.php` and is referenced in `LLCU/ruleset.xml`.
-- Its fixture is `tests/Fixtures/<Name>.inc`. Mark each line that must report an error with `// error`. When that comment would change the line itself (an annotation), put `// error-below` on the line above. A fixer also gets `<Name>.inc.fixed`.
+- Its fixture is `tests/Fixtures/<Name>.inc`. Mark each line that must report an error with `// error`. When that comment would change the line itself (an annotation), put `// error-below` on the line above.
 - `tests/Fixtures/Plugin` is a small plugin that follows the standard. The full standard must report nothing on it, so a new rule that contradicts another one fails the suite.
