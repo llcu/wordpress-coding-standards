@@ -1,25 +1,54 @@
 # LLCU WordPress Coding Standards
 
-The PHPCS standard for LLC University WordPress plugins and themes: [WordPress Coding Standards](https://github.com/WordPress/WordPress-Coding-Standards) (WPCS), with the house rules on top. Laravel apps use Pint and are out of scope.
+[![Latest version](https://img.shields.io/packagist/v/llcu/wordpress-coding-standards)](https://packagist.org/packages/llcu/wordpress-coding-standards)
+[![PHP version](https://img.shields.io/packagist/dependency-v/llcu/wordpress-coding-standards/php)](https://packagist.org/packages/llcu/wordpress-coding-standards)
+[![License](https://img.shields.io/packagist/l/llcu/wordpress-coding-standards)](https://packagist.org/packages/llcu/wordpress-coding-standards)
 
-Each plugin requires this package and references `LLCU` in its `phpcs.xml.dist`. The rules live here, once; a plugin keeps only its own settings.
+A [PHP_CodeSniffer](https://github.com/PHPCSStandards/PHP_CodeSniffer) standard for modern WordPress plugins and themes. It starts from the [WordPress Coding Standards](https://github.com/WordPress/WordPress-Coding-Standards) (WPCS) and adds rules for PHP 8.4 code: PSR-4 file names, short arrays, guard clauses, native types, `final` classes and first-class hook callbacks.
 
-## Install in a plugin
+One Composer package brings PHPCS, WPCS, [PHPCompatibilityWP](https://github.com/PHPCompatibility/PHPCompatibilityWP) and the [Slevomat Coding Standard](https://github.com/slevomat/coding-standard). Your project keeps only its own settings.
 
-The repository is private, so Composer needs access to it: a GitHub token (`composer config --global github-oauth.github.com <token>`) on each machine, and a secret in CI.
+## Requirements
+
+- PHP 8.4 or later
+- Composer
+
+## Installation
 
 ```bash
-composer config repositories.llcu-wpcs vcs https://github.com/llcu/wordpress-coding-standards
 composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
-composer require --dev llcu/wordpress-coding-standards:^1.0
+composer require --dev llcu/wordpress-coding-standards
+```
+
+If your project already requires `squizlabs/php_codesniffer`, `wp-coding-standards/wpcs`, `phpcompatibility/phpcompatibility-wp` or `slevomat/coding-standard`, remove them from `require-dev`. This package installs them.
+
+## Configuration
+
+Copy the template to the root of your plugin or theme:
+
+```bash
 cp vendor/llcu/wordpress-coding-standards/templates/phpcs.xml.dist .
 ```
 
-The package brings PHPCS, WPCS, PHPCompatibilityWP and the Slevomat standard, so remove them from the plugin's `require-dev`.
+Then edit these values in `phpcs.xml.dist`:
 
-In the copied `phpcs.xml.dist`, replace `llcu-plugin-slug`, `llcu_plugin_slug` and `LLCU\PluginSlug` with the plugin's text domain, prefix and namespace, and set `testVersion` and `minimum_wp_version` to the versions it supports.
+| Value | Replace with |
+|---|---|
+| `llcu-plugin-slug` | Your text domain |
+| `llcu_plugin_slug` | Your prefix for functions, hooks and globals |
+| `LLCU\PluginSlug` | Your namespace |
+| `testVersion` | The PHP versions you support, for example `8.4-` |
+| `minimum_wp_version` | The oldest WordPress version you support |
 
-Add the scripts to `composer.json`:
+The important line is the reference to the standard:
+
+```xml
+<rule ref="LLCU"/>
+```
+
+## Usage
+
+Add the scripts to your `composer.json`:
 
 ```json
 "scripts": {
@@ -28,7 +57,15 @@ Add the scripts to `composer.json`:
 }
 ```
 
-Migrating an existing plugin: run `composer lint:fix` first (it fixes indentation, arrays, `final`, early exits and hook callbacks), then fix what `composer lint` still reports.
+Then run:
+
+```bash
+composer lint       # report the violations
+composer lint:fix   # fix what can be fixed automatically
+```
+
+> [!TIP]
+> On an existing codebase, run `composer lint:fix` first. It fixes indentation, arrays, `final`, early exits and hook callbacks. Then fix what `composer lint` still reports.
 
 ## What the standard adds to WPCS
 
@@ -45,31 +82,104 @@ Migrating an existing plugin: run `composer lint:fix` first (it fixes indentatio
 | Constructor promotion | `SlevomatCodingStandard.Classes.RequireConstructorPropertyPromotion` |
 | `static fn` closures | `SlevomatCodingStandard.Functions.StaticClosure`, `RequireArrowFunction` |
 | `??` and `??=` | `SlevomatCodingStandard.ControlStructures.RequireNullCoalesce*` |
-| Native types on parameters, returns, properties, constants | `SlevomatCodingStandard.TypeHints.*` |
+| Native types on parameters, returns, properties and constants | `SlevomatCodingStandard.TypeHints.*` |
 | Three parameters at most, five in a constructor | `LLCU.Functions.MaxParameters` |
 | No unused imports; imports in order | `SlevomatCodingStandard.Namespaces.UnusedUses`, `AlphabeticallySortedUses` |
 | No `exec()`, `shell_exec()`, `proc_open()` and similar | `Generic.PHP.ForbiddenFunctions` |
 | `phpcs:ignore Exact.Sniff -- Reason.` | `LLCU.Commenting.PhpcsIgnoreReason` |
 | Hook callbacks as first-class callables | `LLCU.WP.HookCallback` |
-| Explicit autoload in `add_option()` / `update_option()` | `LLCU.WP.OptionAutoload` |
+| Explicit autoload in `add_option()` and `update_option()` | `LLCU.WP.OptionAutoload` |
 | PHP and WordPress compatibility | `PHPCompatibilityWP` |
 
-Indentation is WPCS's: tabs.
+Indentation is the same as in WPCS: tabs.
 
 ## Custom sniffs
 
-- **`LLCU.ControlStructures.DisallowElse`**: reports every `else` and `elseif`. The alternative syntax (`else :`) in templates is allowed.
-- **`LLCU.Operators.DisallowNestedTernary`**: reports a ternary that holds another one, in a branch, in its condition or in a `match` arm. A ternary inside a closure or arrow function belongs to that function. Chained Elvis operators (`$a ?: $b ?: $c`) are allowed.
-- **`LLCU.Functions.MaxParameters`**: three parameters for functions, methods and closures, five for constructors (properties `max_parameters` and `max_constructor_parameters`). Methods with the `#[\Override]` attribute are skipped, because their parent sets the signature.
-- **`LLCU.Commenting.PhpcsIgnoreReason`**: every `phpcs:ignore` and `phpcs:disable` names its sniffs and gives a reason after ` -- `. PHPCS silences a line that holds only an annotation, so the error shows on the next line of code. A bare annotation, with no sniff codes, also silences that line, so its error shows on line 1 (or on the annotation itself when it sits on line 1). Each message names the annotation's line.
-- **`LLCU.WP.HookCallback`**: `add_action()` and `add_filter()` take a first-class callable or a closure, not a string or an array. `phpcbf` rewrites `'function_name'`, `[ $this, 'method' ]`, `[ $object, 'method' ]`, `[ self::class, 'method' ]`, `[ static::class, 'method' ]` and `[ __CLASS__, 'method' ]`. Each first-class callable creates a new closure, so `remove_action()` from another plugin cannot remove it.
-- **`LLCU.WP.OptionAutoload`**: `add_option()` and `update_option()` pass the autoload flag.
+### `LLCU.ControlStructures.DisallowElse`
 
-## What stays out of PHPCS
+Reports every `else` and `elseif`. Use a guard clause instead. The alternative syntax (`else :`) in templates is allowed.
 
-The judgment rules (one responsibility per class, folders by feature, loading only where needed, using core before writing a helper) and the blank line around multi-line calls, arrays and closures stay in the `roel-code-style` skill and the `roel-style-reviewer` agent. Dead code, the real types and `#[\Override]` belong to PHPStan; modernizing code belongs to Rector.
+```php
+// Error.
+if ( $user ) {
+	return $user->ID;
+} else {
+	return 0;
+}
 
-## Working on this package
+// OK.
+if ( ! $user ) {
+	return 0;
+}
+
+return $user->ID;
+```
+
+### `LLCU.Operators.DisallowNestedTernary`
+
+Reports a ternary inside another ternary: in a branch, in the condition or in a `match` arm. A ternary inside a closure or arrow function belongs to that function. Chained Elvis operators (`$a ?: $b ?: $c`) are allowed.
+
+### `LLCU.Functions.MaxParameters`
+
+Allows three parameters for functions, methods and closures, and five for constructors. Methods with the `#[\Override]` attribute are skipped, because the parent sets their signature.
+
+You can change the limits in your `phpcs.xml.dist`:
+
+```xml
+<rule ref="LLCU.Functions.MaxParameters">
+	<properties>
+		<property name="max_parameters" value="4"/>
+		<property name="max_constructor_parameters" value="6"/>
+	</properties>
+</rule>
+```
+
+### `LLCU.Commenting.PhpcsIgnoreReason`
+
+Every `phpcs:ignore` and `phpcs:disable` must name its sniffs and give a reason after ` -- `:
+
+```php
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom table, no API for it.
+```
+
+PHPCS silences a line that holds only an annotation, so the error shows on the next line of code. A bare annotation, with no sniff codes, also silences that line, so its error shows on line 1. Each message names the line of the annotation.
+
+### `LLCU.WP.HookCallback`
+
+`add_action()` and `add_filter()` must take a first-class callable or a closure, not a string or an array. `phpcbf` rewrites the common forms for you:
+
+```php
+// Before.
+add_action( 'init', [ $this, 'register' ] );
+
+// After.
+add_action( 'init', $this->register( ... ) );
+```
+
+It rewrites `'function_name'`, `[ $this, 'method' ]`, `[ $object, 'method' ]`, `[ self::class, 'method' ]`, `[ static::class, 'method' ]` and `[ __CLASS__, 'method' ]`.
+
+> [!NOTE]
+> Each first-class callable creates a new closure. Another plugin cannot remove your callback with `remove_action()`.
+
+### `LLCU.WP.OptionAutoload`
+
+`add_option()` and `update_option()` must pass the autoload flag, so each option makes an explicit choice.
+
+## Turning off a rule
+
+Exclude any sniff in your `phpcs.xml.dist`:
+
+```xml
+<rule ref="LLCU">
+	<exclude name="LLCU.ControlStructures.DisallowElse"/>
+</rule>
+```
+
+## Versioning
+
+The package follows [Semantic Versioning](https://semver.org). A new or stricter rule is a minor version. Removing a rule or renaming the standard is a major version. Your `composer.lock` pins the version, so a stricter rule reaches your project only when you run `composer update`.
+
+## Contributing
 
 ```bash
 composer install
@@ -78,9 +188,5 @@ composer lint    # the package lints its own sniffs with the LLCU standard
 ```
 
 - A sniff lives in `LLCU/Sniffs/<Category>/<Name>Sniff.php` and is referenced in `LLCU/ruleset.xml`.
-- Its fixture is `tests/Fixtures/<Name>.inc`. Mark each line that must report an error with `// error`; when that comment would change the line itself (an annotation), put `// error-below` on the line above. A fixer gets `<Name>.inc.fixed`.
-- `tests/Fixtures/Plugin` is a small plugin in house style. The full standard must report nothing on it, so a new rule that contradicts another one fails the suite.
-
-## Releasing
-
-Tag a version (`v1.1.0`). Plugins pin the version in `composer.lock`, so a stricter rule reaches a plugin only when someone runs `composer update` there and fixes what it reports. A new or stricter rule is a minor version; removing a rule or changing the ruleset's name is a major one.
+- Its fixture is `tests/Fixtures/<Name>.inc`. Mark each line that must report an error with `// error`. When that comment would change the line itself (an annotation), put `// error-below` on the line above. A fixer also gets `<Name>.inc.fixed`.
+- `tests/Fixtures/Plugin` is a small plugin that follows the standard. The full standard must report nothing on it, so a new rule that contradicts another one fails the suite.
