@@ -1,0 +1,158 @@
+<?xml version="1.0"?>
+<ruleset name="LLCU">
+	<description>LLC University coding standard for WordPress plugins and themes: WordPress Coding Standards with PSR-4 file names, short arrays and the house rules from roel-code-style.</description>
+
+	<!--
+	Each plugin sets its own scan paths, text domain, prefixes, testVersion and
+	minimum_wp_version in its phpcs.xml.dist. See templates/phpcs.xml.dist.
+	-->
+
+	<!--
+	Base: WordPress Coding Standards (Core, Docs and Extra). Indentation stays
+	as WPCS has it: tabs.
+	-->
+	<rule ref="WordPress">
+		<!-- PSR-4: the file is named after its class (Verification.php). -->
+		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+
+		<!-- Short [] arrays. Generic.Arrays.DisallowLongArraySyntax replaces this below. -->
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+
+		<!-- The Elvis operator (?:) is allowed. -->
+		<exclude name="Universal.Operators.DisallowShortTernary"/>
+
+		<!-- The plugin header lives in the main file; src/ files open with the namespace. -->
+		<exclude name="Squiz.Commenting.FileComment.Missing"/>
+		<exclude name="Squiz.Commenting.FileComment.MissingPackageTag"/>
+
+		<!-- A docblock may describe an array more precisely (list<string>) than its native type. -->
+		<exclude name="Squiz.Commenting.FunctionComment.IncorrectTypeHint"/>
+
+		<!--
+		phpcbf would split these into one argument per line:
+			add_action( 'plugins_loaded', function () { ... } );
+			update_post_meta( $post_id, self::META, [ ... ] );
+		-->
+		<exclude name="PEAR.Functions.FunctionCallSignature.ContentAfterOpenBracket"/>
+		<exclude name="PEAR.Functions.FunctionCallSignature.CloseBracketLine"/>
+	</rule>
+
+	<!-- PHP and WordPress compatibility, driven by testVersion and minimum_wp_version. -->
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!-- Short array syntax. -->
+	<rule ref="Generic.Arrays.DisallowLongArraySyntax"/>
+
+	<!-- A closure or array may end a multi-line call. -->
+	<rule ref="PEAR.Functions.FunctionCallSignature">
+		<properties>
+			<property name="allowMultipleArguments" value="true"/>
+		</properties>
+	</rule>
+
+	<!--
+	Guard clauses.
+	-->
+	<rule ref="SlevomatCodingStandard.ControlStructures.EarlyExit"/>
+	<rule ref="LLCU.ControlStructures.DisallowElse"/>
+	<rule ref="LLCU.Operators.DisallowNestedTernary"/>
+
+	<rule ref="Generic.Metrics.NestingLevel">
+		<properties>
+			<property name="nestingLevel" value="3"/>
+			<property name="absoluteNestingLevel" value="5"/>
+		</properties>
+	</rule>
+
+	<rule ref="Generic.Metrics.CyclomaticComplexity">
+		<properties>
+			<property name="complexity" value="10"/>
+		</properties>
+	</rule>
+
+	<!-- A blank line before and after a control structure, except at the edges of its block. -->
+	<rule ref="SlevomatCodingStandard.ControlStructures.BlockControlStructureSpacing">
+		<properties>
+			<property name="linesCountBefore" value="1"/>
+			<property name="linesCountBeforeFirst" value="0"/>
+			<property name="controlStructures" type="array">
+				<element value="if"/>
+				<element value="foreach"/>
+				<element value="for"/>
+				<element value="while"/>
+				<element value="do"/>
+				<element value="switch"/>
+				<element value="try"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!--
+	Modern PHP.
+	-->
+	<rule ref="SlevomatCodingStandard.Classes.RequireAbstractOrFinal"/>
+	<rule ref="SlevomatCodingStandard.Classes.RequireConstructorPropertyPromotion"/>
+	<rule ref="SlevomatCodingStandard.Functions.StaticClosure"/>
+	<rule ref="SlevomatCodingStandard.Functions.RequireArrowFunction"/>
+	<rule ref="SlevomatCodingStandard.ControlStructures.RequireNullCoalesceOperator"/>
+	<rule ref="SlevomatCodingStandard.ControlStructures.RequireNullCoalesceEqualOperator"/>
+
+	<!--
+	Native types everywhere. The docblocks WPCS requires repeat the native
+	types, and array shapes are optional: those two checks stay off.
+	-->
+	<rule ref="SlevomatCodingStandard.TypeHints.ParameterTypeHint">
+		<exclude name="SlevomatCodingStandard.TypeHints.ParameterTypeHint.UselessAnnotation"/>
+		<exclude name="SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingTraversableTypeHintSpecification"/>
+	</rule>
+	<rule ref="SlevomatCodingStandard.TypeHints.ReturnTypeHint">
+		<exclude name="SlevomatCodingStandard.TypeHints.ReturnTypeHint.UselessAnnotation"/>
+		<exclude name="SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingTraversableTypeHintSpecification"/>
+	</rule>
+	<rule ref="SlevomatCodingStandard.TypeHints.PropertyTypeHint">
+		<exclude name="SlevomatCodingStandard.TypeHints.PropertyTypeHint.UselessAnnotation"/>
+		<exclude name="SlevomatCodingStandard.TypeHints.PropertyTypeHint.MissingTraversableTypeHintSpecification"/>
+	</rule>
+	<rule ref="SlevomatCodingStandard.TypeHints.ClassConstantTypeHint">
+		<properties>
+			<property name="enableNativeTypeHint" value="true"/>
+		</properties>
+		<exclude name="SlevomatCodingStandard.TypeHints.ClassConstantTypeHint.UselessVarAnnotation"/>
+	</rule>
+
+	<!--
+	Clean code.
+	-->
+	<rule ref="LLCU.Functions.MaxParameters"/>
+
+	<rule ref="SlevomatCodingStandard.Namespaces.UnusedUses">
+		<properties>
+			<property name="searchAnnotations" value="true"/>
+		</properties>
+	</rule>
+	<rule ref="SlevomatCodingStandard.Namespaces.AlphabeticallySortedUses"/>
+
+	<!-- Functions shared hosts disable. -->
+	<rule ref="Generic.PHP.ForbiddenFunctions">
+		<properties>
+			<property name="forbiddenFunctions" type="array">
+				<element key="exec" value="null"/>
+				<element key="passthru" value="null"/>
+				<element key="popen" value="null"/>
+				<element key="proc_open" value="null"/>
+				<element key="shell_exec" value="null"/>
+				<element key="system" value="null"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Every phpcs:ignore and phpcs:disable names its sniffs and gives a reason. -->
+	<rule ref="LLCU.Commenting.PhpcsIgnoreReason"/>
+
+	<!--
+	WordPress.
+	-->
+	<rule ref="LLCU.WP.HookCallback"/>
+	<rule ref="LLCU.WP.OptionAutoload"/>
+</ruleset>

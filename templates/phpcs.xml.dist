@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<ruleset name="llcu-plugin-slug">
+	<description>PHPCS for llcu-plugin-slug: the shared LLCU standard plus this plugin's settings.</description>
+
+	<!-- Scan the plugin, excluding dependencies, build output and tests. -->
+	<file>.</file>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/dist/*</exclude-pattern>
+	<exclude-pattern>*/tests/*</exclude-pattern>
+
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg name="extensions" value="php"/>
+	<arg name="parallel" value="8"/>
+	<arg name="tab-width" value="4"/>
+	<arg value="sp"/>
+
+	<!-- The PHP and WordPress versions the plugin supports. -->
+	<config name="testVersion" value="8.4-"/>
+	<config name="minimum_wp_version" value="6.7"/>
+
+	<!-- The shared LLCU standard: llcu/wordpress-coding-standards. -->
+	<rule ref="LLCU"/>
+
+	<!-- This plugin's text domain. -->
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="llcu-plugin-slug"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- This plugin's prefixes: functions, hooks, globals and its namespace. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="llcu_plugin_slug"/>
+				<element value="LLCU\PluginSlug"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

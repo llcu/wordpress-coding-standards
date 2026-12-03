@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<ruleset name="llcu-wordpress-coding-standards">
+	<description>The package lints its own sniffs with the LLCU standard.</description>
+
+	<!-- Only the sniffs. tests/ runs PHPCS through shell_exec() and is not linted. -->
+	<file>LLCU</file>
+
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg name="extensions" value="php"/>
+	<arg name="tab-width" value="4"/>
+	<arg value="sp"/>
+
+	<config name="testVersion" value="8.4-"/>
+
+	<rule ref="LLCU">
+		<!-- Sniff::process() declares $stackPtr untyped, so an implementation cannot type it. -->
+		<exclude name="SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint"/>
+	</rule>
+
+	<!-- The PHPCS and WPCS APIs expose camelCase properties (Tokens::$emptyTokens, $this->phpcsFile). -->
+	<rule ref="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase">
+		<severity>0</severity>
+	</rule>
+</ruleset>
